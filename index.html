@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encuesta IA para Product Designers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: página de una columna, tarjetas por pregunta, acento cobalto, marcador amarillo para el contador. */
+:root{
+  --bg:#f3f4f7; --card:#ffffff; --ink:#14171f; --muted:#5a6070; --line:#dde0e8;
+  --accent:#2740d9; --accent-ink:#ffffff; --mark:#f5d547; --mark-ink:#3b3000; --ok:#157a4b; --err:#b3261e;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif; --body:"DM Sans","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1117; --card:#181b24; --ink:#eef0f6; --muted:#a2a8b8; --line:#2b3040;
+  --accent:#8a9bff; --accent-ink:#0f1117; --mark:#f5d547; --mark-ink:#3b3000; --ok:#5fd39a; --err:#ff8f86; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f1117; --card:#181b24; --ink:#eef0f6; --muted:#a2a8b8; --line:#2b3040;
+  --accent:#8a9bff; --accent-ink:#0f1117; --mark:#f5d547; --mark-ink:#3b3000; --ok:#5fd39a; --err:#ff8f86; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 80px}
+header.top{padding:40px 0 20px}
+.eyebrow{font:600 12px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(30px,6vw,44px)/1.08 var(--display);margin:12px 0 12px;text-wrap:balance}
+.lead{color:var(--muted);max-width:60ch;margin:0}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--muted)}
+.progress{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:20px}
+.progress-row{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-bottom:6px}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+</style>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Workshop · Coni &amp; Consu</div>
+    <h1>IA en el día a día de un Product Designer</h1>
+    <p class="lead">Queremos conocer cómo usas Claude hoy y en qué actividades te gustaría potenciarlo, para preparar un workshop práctico enfocado en las necesidades del equipo.</p>
+    <div class="meta"><span class="chip">5 preguntas</span><span class="chip">3 a 4 minutos</span></div>
+  </header>
+  <div class="progress" role="status" aria-live="polite">
+    <div class="progress-row"><span id="progLabel">0 de 5 respondidas</span><span>Las preguntas 1 a 4 son obligatorias</span></div>
+    <div class="bar"><i id="progBar"></i></div>
+  </div>
+  <form id="form" novalidate></form>
+  <section id="done" hidden></section>
+  <section id="results" hidden></section>
+</div>
+
+<style>
+fieldset.q{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:20px 20px 16px;margin:0 0 16px;min-width:0}
+fieldset.q.invalid{border-color:var(--err)}
+legend.qt{padding:0;float:left;width:100%;margin:0 0 4px;font:600 19px/1.3 var(--display);text-wrap:balance}
+legend.qt .num{display:inline-block;min-width:34px;margin-right:6px;color:var(--accent)}
+.qh{clear:both;display:flex;align-items:center;gap:10px;margin:0 0 12px;color:var(--muted);font-size:14px}
+.count{background:var(--mark);color:var(--mark-ink);border-radius:6px;padding:1px 8px;font-weight:600;font-size:13px}
+.opts{display:grid;gap:8px}
+label.opt{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;transition:border-color .15s,background .15s}
+label.opt:hover{border-color:var(--accent)}
+label.opt input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+label.opt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card))}
+label.opt:has(input:disabled){opacity:.5;cursor:not-allowed}
+label.opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.other{margin:8px 0 0 30px}
+input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:130px;resize:vertical}
+input[type=text]:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.err{color:var(--err);font-size:14px;margin:10px 0 0;min-height:0}
+.who{margin:24px 0 8px}
+.who label{display:block;font-weight:600;margin-bottom:6px}
+.who small{display:block;color:var(--muted);margin-top:6px}
+.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:20px}
+button{font:600 16px var(--body);border-radius:10px;padding:12px 22px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.6;cursor:wait}
+.status{font-size:14px;color:var(--muted)}
+.status.bad{color:var(--err)}
+</style>
+
+<style>
+#done{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:28px 24px}
+#done h2{font:700 26px/1.15 var(--display);margin:0 0 8px}
+#done p{margin:0 0 14px;color:var(--muted)}
+#done pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;font:14px/1.5 var(--body);max-height:280px;overflow:auto;margin:0 0 14px}
+#results{margin-top:40px}
+#results h2{font:700 24px/1.15 var(--display);margin:0 0 4px}
+#results .sub{color:var(--muted);margin:0 0 20px}
+.rq{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.rq h3{font:600 17px/1.3 var(--display);margin:0 0 12px}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:4px 10px;align-items:center;margin-bottom:10px;font-size:14px}
+.rrow .lab{grid-column:1/-1}
+.rrow .track{height:8px;background:var(--line);border-radius:8px;overflow:hidden}
+.rrow .track i{display:block;height:100%;background:var(--accent)}
+.rrow .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.quote{border-left:3px solid var(--mark);padding:2px 0 2px 12px;margin:0 0 10px;white-space:pre-wrap}
+.quote small{display:block;color:var(--muted)}
+.empty{color:var(--muted)}
+.summary{border-color:var(--accent)}
+.srow{margin:0 0 8px}
+.import summary{cursor:pointer;font-weight:600}
+.import textarea{margin:12px 0}
+</style>
+
+<script>
+const QUESTIONS=[
+ {id:'q1',text:'¿Qué funcionalidades de Claude utilizas actualmente en tu día a día?',hint:'Selección múltiple',max:null,
+  opts:['Chat y prompts.','Proyectos e instrucciones personalizadas.','Artifacts.','Skills.','Integraciones con otras herramientas (MCP).','Claude Code.'],other:true},
+ {id:'q2',text:'¿En qué actividades fuera de Figma inviertes más tiempo durante tu semana de trabajo?',hint:'Selección múltiple',max:3,
+  opts:['Planificación y priorización de tareas.','Handoff y QA UX/UI.','Documentación y redacción de HU.','Reuniones y seguimiento de proyectos.','Generación de reportes y presentaciones.','Análisis y síntesis de información.','Organización de la documentación del proyecto.'],other:true},
+ {id:'q3',text:'¿En qué actividades de diseño te gustaría potenciar el uso de Claude junto a Figma?',hint:'Selección múltiple',max:3,
+  opts:['Crear componentes y sus variantes.','Aplicar componentes y tokens del Design System.','Detectar inconsistencias visuales.','Generar pantallas a partir de requerimientos.','Construir y validar user flows.','Identificar estados y casuísticas faltantes.','Adaptar diseños a diferentes resoluciones.','Revisar accesibilidad y buenas prácticas.','Generar prototipos interactivos.'],other:true},
+ {id:'q4',text:'¿Qué dificultades has encontrado al incorporar Claude en tu flujo de trabajo?',hint:'Selección múltiple',max:3,
+  opts:['Obtener resultados genéricos o poco precisos.','Entregar el contexto necesario del proyecto.','Repetir constantemente las mismas instrucciones.','Integrar Claude con otras herramientas.','Conseguir resultados que respeten los lineamientos de diseño.','Validar la calidad de los resultados.','Identificar qué tareas puedo automatizar.','Invertir más tiempo corrigiendo que ejecutando la tarea manualmente.','No he tenido dificultades.'],exclusive:'No he tenido dificultades.',other:true},
+ {id:'q5',text:'¿Qué te gustaría ser capaz de hacer con Claude al finalizar el workshop?',hint:'Respuesta abierta',open:true,
+  placeholder:'Cuéntanos qué te gustaría aprender o aplicar en tu proyecto actual.'}
+];
+const OTRA='Otra.';
+const form=document.getElementById('form');
+const $=(s,r=document)=>r.querySelector(s);
+const ENDPOINT='https://script.google.com/macros/s/AKfycbwKyz2dDg80oi64P7DCHr4UAUZYSByysSfu27P3d1MYZUZnzb7FAEAHAkX6ArkMNrha/exec';
+
+function el(tag,props={},kids=[]){const e=document.createElement(tag);
+  for(const k in props){if(k==='class')e.className=props[k];else if(k==='text')e.textContent=props[k];else e.setAttribute(k,props[k]);}
+  kids.forEach(c=>e.append(c));return e;}
+
+function build(){
+  QUESTIONS.forEach((q,i)=>{
+    const fs=el('fieldset',{class:'q',id:'fs-'+q.id});
+    const lg=el('legend',{class:'qt'});
+    lg.append(el('span',{class:'num',text:String(i+1).padStart(2,'0')+'.'}),document.createTextNode(q.text));
+    fs.append(lg);
+    const hint=el('div',{class:'qh'},[el('span',{text:q.hint+(q.max?' · Máximo '+q.max:'')})]);
+    if(q.max){hint.append(el('span',{class:'count',id:'cnt-'+q.id,text:'0 de '+q.max}));}
+    fs.append(hint);
+    if(q.open){
+      const ta=el('textarea',{id:q.id,name:q.id,placeholder:q.placeholder,'aria-label':q.text});
+      ta.addEventListener('input',updateProgress);fs.append(ta);
+    }else{
+      const box=el('div',{class:'opts'});
+      const all=q.opts.concat(q.other?[OTRA]:[]);
+      all.forEach((o,j)=>{
+        const id=q.id+'-'+j;
+        const inp=el('input',{type:'checkbox',id,name:q.id,value:o});
+        inp.addEventListener('change',()=>onToggle(q,inp));
+        box.append(el('label',{class:'opt',for:id},[inp,el('span',{text:o})]));
+      });
+      fs.append(box);
+      if(q.other){
+        const t=el('input',{type:'text',id:q.id+'-otra',class:'other',placeholder:'Cuéntanos cuál',maxlength:'200','aria-label':'Otra, especifica',hidden:''});
+        t.style.marginLeft='30px';t.style.width='calc(100% - 30px)';
+        t.addEventListener('input',updateProgress);fs.append(t);
+      }
+    }
+    fs.append(el('p',{class:'err',id:'err-'+q.id,role:'alert'}));
+    form.append(fs);
+  });
+  const who=el('div',{class:'who'},[
+    el('label',{for:'nombre',text:'Tu nombre (opcional)'}),
+    el('input',{type:'text',id:'nombre',maxlength:'80',autocomplete:'name'}),
+    el('small',{text:'Si lo dejas vacío, tu respuesta queda sin nombre.'})
+  ]);
+  form.append(who);
+  const actions=el('div',{class:'actions'},[
+    el('button',{type:'submit',class:'primary',id:'send',text:'Enviar respuestas'}),
+    el('span',{class:'status',id:'status',role:'status'})
+  ]);
+  form.append(actions);
+}
+
+function checks(q){return [...form.querySelectorAll('input[name="'+q.id+'"]')];}
+function selected(q){return checks(q).filter(c=>c.checked).map(c=>c.value);}
+
+function onToggle(q,inp){
+  if(q.exclusive){
+    if(inp.checked&&inp.value===q.exclusive){checks(q).forEach(c=>{if(c!==inp)c.checked=false;});}
+    else if(inp.checked){checks(q).forEach(c=>{if(c.value===q.exclusive)c.checked=false;});}
+  }
+  refresh(q);updateProgress();
+}
+function refresh(q){
+  const sel=selected(q);
+  if(q.max){
+    const full=sel.length>=q.max;
+    checks(q).forEach(c=>{c.disabled=full&&!c.checked;});
+    $('#cnt-'+q.id).textContent=sel.length+' de '+q.max;
+  }
+  const t=$('#'+q.id+'-otra');
+  if(t){const on=sel.includes(OTRA);t.hidden=!on;if(!on)t.value='';}
+  $('#fs-'+q.id).classList.remove('invalid');$('#err-'+q.id).textContent='';
+}
+function answered(q){
+  if(q.open)return $('#'+q.id).value.trim().length>0;
+  return selected(q).length>0;
+}
+function updateProgress(){
+  const n=QUESTIONS.filter(answered).length;
+  $('#progLabel').textContent=n+' de 5 respondidas';
+  $('#progBar').style.width=(n/5*100)+'%';
+}
+
+function collect(){
+  const out={name:$('#nombre').value.trim()};
+  QUESTIONS.forEach(q=>{
+    if(q.open){out[q.id]=$('#'+q.id).value.trim();return;}
+    out[q.id]=selected(q);
+    const t=$('#'+q.id+'-otra');
+    out[q.id+'_otra']=t?t.value.trim():'';
+  });
+  return out;
+}
+function asText(d){
+  const lines=['Encuesta workshop · IA en el día a día de un Product Designer'];
+  if(d.name)lines.push('Nombre: '+d.name);
+  QUESTIONS.forEach((q,i)=>{
+    lines.push('','0'+(i+1)+'. '+q.text);
+    if(q.open){lines.push(d[q.id]||'(sin respuesta)');return;}
+    const items=d[q.id].map(v=>v===OTRA&&d[q.id+'_otra']?'Otra: '+d[q.id+'_otra']:v);
+    lines.push(items.length?items.map(v=>'- '+v).join('\n'):'(sin respuesta)');
+  });
+  return lines.join('\n');
+}
+
+form.addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  let firstBad=null;
+  QUESTIONS.filter(q=>!q.open).forEach(q=>{
+    if(!answered(q)){
+      $('#fs-'+q.id).classList.add('invalid');
+      $('#err-'+q.id).textContent='Elige al menos una opción.';
+      firstBad=firstBad||$('#fs-'+q.id);
+    }
+  });
+  if(firstBad){firstBad.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  const data=collect();
+  const btn=$('#send'),st=$('#status');
+  btn.disabled=true;st.className='status';st.textContent='Enviando…';
+  let saved=false;
+  if(ENDPOINT.indexOf('PEGAR_AQUI')===-1){
+    try{
+      const response=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data),redirect:'follow'});
+      const result=await response.json();
+      saved=response.ok && result.ok===true;
+    }catch(e){saved=false;}
+  }
+  showDone(data,saved);
+});
+
+function showDone(data,saved){
+  form.hidden=true;$('.progress').hidden=true;
+  const d=$('#done');d.hidden=false;d.replaceChildren();
+  d.append(el('h2',{text:saved?'Gracias, recibimos tus respuestas':'No pudimos confirmar el guardado de tus respuestas'}));
+  if(saved){d.append(el('p',{text:'Si te equivocaste en algo, avisa a quien organiza el workshop.'}));}
+  else{d.append(el('p',{text:'No podemos confirmar si el envío quedó registrado. Copia el texto y consulta con quien organiza el workshop antes de volver a enviarlo.'}));}
+  const txt=asText(data);
+  d.append(el('pre',{text:txt}));
+  const copy=el('button',{type:'button',class:saved?'':'primary',text:'Copiar mis respuestas'});
+  const msg=el('span',{class:'status'});
+  copy.addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(txt);msg.textContent='Copiado.';}
+    catch(e){msg.textContent='Selecciona el texto y cópialo a mano.';}
+  });
+  d.append(el('div',{class:'actions'},[copy,msg]));
+  window.scrollTo({top:0});
+}
+
+/* Resultados: solo se muestran si la persona puede leer todas las respuestas (quien creó la encuesta). */
+function parseText(t){
+  const d={name:''};
+  QUESTIONS.forEach(q=>{d[q.id]=q.open?'':[];if(!q.open)d[q.id+'_otra']='';});
+  let cur=null;
+  for(const raw of t.split(/\r?\n/)){
+    const line=raw.trim();if(!line)continue;
+    const nm=line.match(/^Nombre:\s*(.*)$/i);
+    if(nm&&!cur){d.name=nm[1];continue;}
+    const hd=line.match(/^0([1-5])\.\s/);
+    if(hd){cur=QUESTIONS[Number(hd[1])-1];continue;}
+    if(!cur||line==='(sin respuesta)')continue;
+    if(cur.open){d[cur.id]+=(d[cur.id]?'\n':'')+line;continue;}
+    const item=line.replace(/^-\s*/,'');
+    const om=item.match(/^Otra:\s*(.*)$/);
+    if(om){d[cur.id].push(OTRA);d[cur.id+'_otra']=om[1];continue;}
+    const known=cur.opts.find(o=>o===item);
+    if(known)d[cur.id].push(known);
+  }
+  return QUESTIONS.slice(0,4).every(q=>d[q.id].length)?d:null;
+}
+function ranked(rows,q){
+  const labels=q.opts.concat(q.other?[OTRA]:[]);
+  return labels.map(l=>({l,n:rows.filter(r=>(r[q.id]||[]).includes(l)).length})).sort((a,b)=>b.n-a.n);
+}
+function renderResults(rows){
+  const box=$('#results');box.hidden=false;box.replaceChildren();
+  box.append(el('h2',{text:'Respuestas recibidas'}),el('p',{class:'sub',text:rows.length+(rows.length===1?' persona respondió':' personas respondieron')+'. Esta vista solo se abre con el enlace terminado en #resultados y la clave.'}));
+  if(rows.length){
+    const top=(id,k)=>ranked(rows,QUESTIONS.find(q=>q.id===id)).filter(x=>x.n>0&&x.l!==OTRA).slice(0,k).map(x=>x.l.replace(/\.$/,'')+' ('+x.n+')');
+    const sum=el('div',{class:'rq summary'},[el('h3',{text:'Para pensar el workshop'})]);
+    [['Lo que más quieren potenciar junto a Figma',top('q3',3)],['Dónde se les va más tiempo fuera de Figma',top('q2',3)],['Principales dificultades con Claude',top('q4',3)]].forEach(([t,a])=>{
+      sum.append(el('p',{class:'srow'},[el('strong',{text:t+': '}),document.createTextNode(a.length?a.join('; '):'sin datos')]));
+    });
+    const lowUse=ranked(rows,QUESTIONS[0]).filter(x=>x.l!==OTRA).slice(-2).map(x=>x.l.replace(/\.$/,'')+' ('+x.n+')');
+    sum.append(el('p',{class:'srow'},[el('strong',{text:'Funcionalidades menos usadas hoy: '}),document.createTextNode(lowUse.join('; '))]));
+    box.append(sum);
+  }
+  QUESTIONS.forEach((q,i)=>{
+    const card=el('div',{class:'rq'},[el('h3',{text:'0'+(i+1)+'. '+q.text})]);
+    if(q.open){
+      const any=rows.filter(r=>r[q.id]);
+      if(!any.length)card.append(el('p',{class:'empty',text:'Sin respuestas.'}));
+      any.forEach(r=>card.append(el('blockquote',{class:'quote'},[document.createTextNode(r[q.id]),el('small',{text:r.name||'Sin nombre'})])));
+    }else{
+      const rk=ranked(rows,q);const max=Math.max(1,rk[0].n);
+      rk.forEach((x,j)=>{
+        const pct=rows.length?Math.round(x.n/rows.length*100):0;
+        card.append(el('div',{class:'rrow'},[el('span',{class:'lab',text:x.l}),el('div',{class:'track'},[el('i',{style:'width:'+(x.n/max*100)+'%'+(j===0&&x.n>0?';background:var(--mark)':'')})]),el('span',{class:'n',text:x.n+' · '+pct+'%'})]));
+      });
+      rows.filter(r=>r[q.id+'_otra']).forEach(r=>card.append(el('blockquote',{class:'quote'},[document.createTextNode('Otra: '+r[q.id+'_otra']),el('small',{text:r.name||'Sin nombre'})])));
+    }
+    box.append(card);
+  });
+
+}
+function showKeyForm(){
+  const box=$('#results');box.hidden=false;box.replaceChildren();
+  box.append(el('h2',{text:'Ver respuestas'}),el('p',{class:'sub',text:'Escribe la clave que definiste en Google Apps Script.'}));
+  const inp=el('input',{type:'password',id:'clave','aria-label':'Clave',autocomplete:'off'});
+  const btn=el('button',{type:'button',class:'primary',text:'Ver respuestas'});
+  const msg=el('span',{class:'status',role:'status'});
+  async function go(){
+    if(ENDPOINT.indexOf('PEGAR_AQUI')!==-1){msg.className='status bad';msg.textContent='Falta pegar la URL del script en ENDPOINT.';return;}
+    btn.disabled=true;msg.className='status';msg.textContent='Cargando…';
+    try{
+      const r=await fetch(ENDPOINT+'?key='+encodeURIComponent(inp.value));
+      const j=await r.json();
+      if(!j.ok){msg.className='status bad';msg.textContent='Clave incorrecta.';btn.disabled=false;return;}
+      renderResults(j.rows);
+    }catch(e){msg.className='status bad';msg.textContent='No se pudo cargar. Revisa la URL del script.';btn.disabled=false;}
+  }
+  btn.addEventListener('click',go);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
+  box.append(inp,el('div',{class:'actions'},[btn,msg]));
+}
+function showIfOwnerView(){
+  const owner=location.hash==='#resultados';
+  form.hidden=owner;$('.progress').hidden=owner;
+  if(owner)showKeyForm();
+  else{const r=$('#results');r.hidden=true;r.replaceChildren();}
+}
+window.addEventListener('hashchange',showIfOwnerView);
+build();updateProgress();showIfOwnerView();
+</script>
+</body>
+</html>
