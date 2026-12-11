@@ -243,6 +243,7 @@ form.addEventListener('submit',async ev=>{
   });
   if(firstBad){firstBad.scrollIntoView({behavior:'smooth',block:'center'});return;}
   const data=collect();
+  data.receipt=crypto.randomUUID();
   const btn=$('#send'),st=$('#status');
   btn.disabled=true;st.className='status';st.textContent='Enviando…';
   let saved=false;
@@ -253,14 +254,20 @@ form.addEventListener('submit',async ev=>{
       saved=response.ok && result.ok===true;
     }catch(e){saved=false;}
   }
+  if(!saved){
+    try{
+      const check=await fetch(ENDPOINT+'?receipt='+encodeURIComponent(data.receipt),{cache:'no-store'});
+      const result=await check.json(); saved=result.ok===true && result.saved===true;
+    }catch(e){}
+  }
   showDone(data,saved);
 });
 
 function showDone(data,saved){
   form.hidden=true;$('.progress').hidden=true;
   const d=$('#done');d.hidden=false;d.replaceChildren();
-  d.append(el('h2',{text:saved?'Gracias, recibimos tus respuestas':'No pudimos confirmar el guardado de tus respuestas'}));
-  if(saved){d.append(el('p',{text:'Si te equivocaste en algo, avisa a quien organiza el workshop.'}));}
+  d.append(el('h2',{text:saved?'¡Respuesta enviada!':'No pudimos confirmar el guardado de tus respuestas'}));
+  if(saved){d.append(el('p',{text:'Gracias por responder. Tus respuestas se guardaron correctamente y nos ayudarán a preparar el workshop.'}));window.scrollTo({top:0});return;}
   else{d.append(el('p',{text:'No podemos confirmar si el envío quedó registrado. Copia el texto y consulta con quien organiza el workshop antes de volver a enviarlo.'}));}
   const txt=asText(data);
   d.append(el('pre',{text:txt}));
@@ -301,7 +308,7 @@ function ranked(rows,q){
 }
 function renderResults(rows){
   const box=$('#results');box.hidden=false;box.replaceChildren();
-  box.append(el('h2',{text:'Respuestas recibidas'}),el('p',{class:'sub',text:rows.length+(rows.length===1?' persona respondió':' personas respondieron')+'. Esta vista solo se abre con el enlace terminado en #resultados y la clave.'}));
+  box.append(el('h2',{text:'Respuestas recibidas'}),el('p',{class:'sub',text:rows.length+(rows.length===1?' persona respondió':' personas respondieron')+'. Resultados de selección. Los nombres y comentarios libres permanecen en la hoja privada.'}));
   if(rows.length){
     const top=(id,k)=>ranked(rows,QUESTIONS.find(q=>q.id===id)).filter(x=>x.n>0&&x.l!==OTRA).slice(0,k).map(x=>x.l.replace(/\.$/,'')+' ('+x.n+')');
     const sum=el('div',{class:'rq summary'},[el('h3',{text:'Para pensar el workshop'})]);
@@ -315,6 +322,7 @@ function renderResults(rows){
   QUESTIONS.forEach((q,i)=>{
     const card=el('div',{class:'rq'},[el('h3',{text:'0'+(i+1)+'. '+q.text})]);
     if(q.open){
+      card.append(el('p',{class:'empty',text:'Las respuestas abiertas se consultan en la hoja privada de Google Sheets.'}));box.append(card);return;
       const any=rows.filter(r=>r[q.id]);
       if(!any.length)card.append(el('p',{class:'empty',text:'Sin respuestas.'}));
       any.forEach(r=>card.append(el('blockquote',{class:'quote'},[document.createTextNode(r[q.id]),el('small',{text:r.name||'Sin nombre'})])));
@@ -330,30 +338,18 @@ function renderResults(rows){
   });
 
 }
-function showKeyForm(){
-  const box=$('#results');box.hidden=false;box.replaceChildren();
-  box.append(el('h2',{text:'Ver respuestas'}),el('p',{class:'sub',text:'Escribe la clave que definiste en Google Apps Script.'}));
-  const inp=el('input',{type:'password',id:'clave','aria-label':'Clave',autocomplete:'off'});
-  const btn=el('button',{type:'button',class:'primary',text:'Ver respuestas'});
-  const msg=el('span',{class:'status',role:'status'});
-  async function go(){
-    if(ENDPOINT.indexOf('PEGAR_AQUI')!==-1){msg.className='status bad';msg.textContent='Falta pegar la URL del script en ENDPOINT.';return;}
-    btn.disabled=true;msg.className='status';msg.textContent='Cargando…';
-    try{
-      const r=await fetch(ENDPOINT+'?key='+encodeURIComponent(inp.value));
-      const j=await r.json();
-      if(!j.ok){msg.className='status bad';msg.textContent='Clave incorrecta.';btn.disabled=false;return;}
-      renderResults(j.rows);
-    }catch(e){msg.className='status bad';msg.textContent='No se pudo cargar. Revisa la URL del script.';btn.disabled=false;}
-  }
-  btn.addEventListener('click',go);
-  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
-  box.append(inp,el('div',{class:'actions'},[btn,msg]));
+async function loadResults(){
+  const box=$('#results');box.hidden=false;box.replaceChildren(el('p',{text:'Cargando resultados…'}));
+  try{
+    const r=await fetch(ENDPOINT,{cache:'no-store'});const j=await r.json();
+    if(!r.ok||!j.ok||!Array.isArray(j.rows))throw new Error('No disponible');
+    if(location.hash==='#resultados')renderResults(j.rows);
+  }catch(e){box.replaceChildren(el('p',{class:'status bad',text:'No pudimos cargar los resultados. Revisa la implementación de Apps Script.'}));}
 }
 function showIfOwnerView(){
   const owner=location.hash==='#resultados';
   form.hidden=owner;$('.progress').hidden=owner;
-  if(owner)showKeyForm();
+  if(owner)loadResults();
   else{const r=$('#results');r.hidden=true;r.replaceChildren();}
 }
 window.addEventListener('hashchange',showIfOwnerView);
